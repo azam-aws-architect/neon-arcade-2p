@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON ARCADE 2P — Gridlock & Ricochet</title>
+  <style>
+    :root {
+      --bg: #070812;
+      --panel: rgba(15, 18, 38, 0.88);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eef2ff;
+      --muted: #9aa3c7;
+      --p1: #00f5ff;
+      --p2: #ff2a85;
+      --gold: #ffd166;
+      --ok: #2ef29b;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(0, 245, 255, 0.12), transparent 40%),
+        radial-gradient(circle at 82% 85%, rgba(255, 42, 133, 0.12), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 15px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--p1), var(--p2));
+      box-shadow: 0 0 12px var(--p1);
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover { border-color: rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.11); }
+    button:active { transform: scale(0.97); }
+    button.active {
+      border-color: var(--p1);
+      box-shadow: 0 0 14px rgba(0, 245, 255, 0.25);
+      color: var(--p1);
+    }
+
+    /* Hub Screen */
+    #hub {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding: 12px;
+      overflow-y: auto;
+    }
+
+    .hub-title {
+      text-align: center;
+    }
+
+    .hub-kicker {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .hub-title h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 48px);
+      letter-spacing: 0.06em;
+      background: linear-gradient(90deg, var(--p1), #ffffff, var(--p2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-title p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      width: 100%;
+      max-width: 820px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card.p1-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--p1);
+      box-shadow: 0 12px 32px rgba(0, 245, 255, 0.16);
+    }
+
+    .card.p2-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--p2);
+      box-shadow: 0 12px 32px rgba(255, 42, 133, 0.16);
+    }
+
+    .tag {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.06em;
+    }
+
+    .p1-card h2 { color: var(--p1); }
+    .p2-card h2 { color: var(--p2); }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .cta {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    /* Game Stage */
+    #stage {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .score-p1 { color: var(--p1); font-weight: 800; font-size: 18px; }
+    .score-p2 { color: var(--p2); font-weight: 800; font-size: 18px; text-align: right; }
+    .hud-center {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #05060e;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: rgba(5, 6, 14, 0.78);
+      backdrop-filter: blur(6px);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .overlay.show { display: flex; }
+    .overlay h2 { margin: 0; font-size: clamp(26px, 5vw, 42px); letter-spacing: 0.08em; }
+    .overlay p { margin: 0; color: var(--muted); max-width: 440px; font-size: 14px; }
+
+    .touch-pads {
+      display: none;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 6px;
+    }
+
+    .pad button {
+      padding: 0;
+      font-size: 15px;
+      border-radius: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .touch-pads.gridlock-active { display: flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>NEON ARCADE 2P</span>
+      </div>
+      <div class="controls-bar">
+        <button id="btnHub" style="display:none;">HUB</button>
+        <button id="btnModeGridlock" style="display:none;">GRIDLOCK</button>
+        <button id="btnModeRicochet" style="display:none;">RICOCHET</button>
+        <button id="btnSpeed" style="display:none;">SPEED: NORMAL</button>
+        <button id="btnArena" style="display:none;">ARENA: CLASSIC</button>
+        <button id="btnMute">SFX: ON</button>
+      </div>
+    </header>
+
+    <section id="hub">
+      <div class="hub-title">
+        <div class="hub-kicker">2-Player Same-Screen Arcade</div>
+        <h1>CHOOSE YOUR DUEL</h1>
+        <p>First to 5 rounds takes the crown. Play on keyboard or mobile.</p>
+      </div>
+
+      <div class="cards">
+        <div class="card p1-card" onclick="startGame('gridlock')">
+          <div class="tag">Light-Cycle Duel</div>
+          <h2>GRIDLOCK</h2>
+          <p>Leave glowing neon trails behind your cycle and trap your opponent into a wall or trail.</p>
+          <div class="chips">
+            <span class="chip">P1: WASD</span>
+            <span class="chip">P2: Arrows</span>
+            <span class="chip">First to 5</span>
+          </div>
+          <div class="cta" style="color:var(--p1);">PLAY GRIDLOCK →</div>
+        </div>
+
+        <div class="card p2-card" onclick="startGame('ricochet')">
+          <div class="tag">Bounce Slingshot Duel</div>
+          <h2>RICOCHET</h2>
+          <p>Turn-based neon orb battle! Drag to aim with a live bounce preview — careful not to hit yourself.</p>
+          <div class="chips">
+            <span class="chip">Drag to Aim</span>
+            <span class="chip">3 Arenas</span>
+            <span class="chip">First to 5</span>
+          </div>
+          <div class="cta" style="color:var(--p2);">PLAY RICOCHET →</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="stage">
+      <div class="hud">
+        <div class="score-p1" id="hudP1">P1: 0</div>
+        <div class="hud-center" id="hudStatus">READY</div>
+        <div class="score-p2" id="hudP2">P2: 0</div>
+      </div>
+
+      <div class="canvas-wrap" id="shakeWrap">
+        <canvas id="gameCanvas"></canvas>
+        <div class="overlay" id="overlay">
+          <h2 id="ovTitle">ROUND OVER</h2>
+          <p id="ovSub">Press Rematch to go again.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button id="btnRematch" class="active">REMATCH</button>
+            <button id="btnBackHub">SWITCH GAME</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="touch-pads" id="touchPads">
+        <div class="pad" id="padP1">
+          <div></div>
+          <button data-p="1" data-dir="up">▲</button>
+          <div></div>
+          <button data-p="1" data-dir="left">◀</button>
+          <button data-p="1" data-dir="down">▼</button>
+          <button data-p="1" data-dir="right">▶</button>
+        </div>
+        <div class="pad" id="padP2">
+          <div></div>
+          <button data-p="2" data-dir="up">▲</button>
+          <div></div>
+          <button data-p="2" data-dir="left">◀</button>
+          <button data-p="2" data-dir="down">▼</button>
+          <button data-p="2" data-dir="right">▶</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // --- Audio (Web Audio API) ---
+    let muted = false;
+    let audioCtx = null;
+    function beep(freq = 440, dur = 0.08, type = 'triangle', vol = 0.08) {
+      if (muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    const WIN_SCORE = 5;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const hub = document.getElementById('hub');
+    const stage = document.getElementById('stage');
+    const overlay = document.getElementById('overlay');
+    const ovTitle = document.getElementById('ovTitle');
+    const ovSub = document.getElementById('ovSub');
+    const hudP1 = document.getElementById('hudP1');
+    const hudP2 = document.getElementById('hudP2');
+    const hudStatus = document.getElementById('hudStatus');
+    const touchPads = document.getElementById('touchPads');
+
+    const btnHub = document.getElementById('btnHub');
+    const btnModeGridlock = document.getElementById('btnModeGridlock');
+    const btnModeRicochet = document.getElementById('btnModeRicochet');
+    const btnSpeed = document.getElementById('btnSpeed');
+    const btnArena = document.getElementById('btnArena');
+    const btnMute = document.getElementById('btnMute');
+
+    let currentGame = null;
+    let rafId = null;
+    let shake = 0;
+    let particles = [];
+
+    const speeds = [
+      { label: 'SLOW', step: 2.3 },
+      { label: 'NORMAL', step: 3.3 },
+      { label: 'INSANE', step: 4.5 }
+    ];
+    let speedIdx = 1;
+
+    const arenas = ['CLASSIC', 'CROSS', 'PILLARS'];
+    let arenaIdx = 0;
+
+    function spawnBurst(x, y, color, count = 26) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * 5.5;
+        particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color });
+      }
+    }
+
+    function updateParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life -= 0.032;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function drawParticles() {
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.w = rect.width;
+      canvas.h = rect.height;
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      if (currentGame === 'ricochet') initRicochetRound(false);
+    });
+
+    function showHub() {
+      currentGame = null;
+      cancelAnimationFrame(rafId);
+      overlay.classList.remove('show');
+      stage.style.display = 'none';
+      hub.style.display = 'flex';
+      touchPads.classList.remove('gridlock-active');
+      [btnHub, btnModeGridlock, btnModeRicochet, btnSpeed, btnArena].forEach(b => b.style.display = 'none');
+    }
+
+    function startGame(mode) {
+      currentGame = mode;
+      hub.style.display = 'none';
+      stage.style.display = 'flex';
+      overlay.classList.remove('show');
+      particles = [];
+      shake = 0;
+
+      [btnHub, btnModeGridlock, btnModeRicochet].forEach(b => b.style.display = 'inline-block');
+      btnModeGridlock.classList.toggle('active', mode === 'gridlock');
+      btnModeRicochet.classList.toggle('active', mode === 'ricochet');
+      btnSpeed.style.display = mode === 'gridlock' ? 'inline-block' : 'none';
+      btnArena.style.display = mode === 'ricochet' ? 'inline-block' : 'none';
+      touchPads.classList.toggle('gridlock-active', mode === 'gridlock');
+
+      resizeCanvas();
+      if (mode === 'gridlock') {
+        initGridlockMatch();
+        loopGridlock();
+      } else {
+        initRicochetMatch();
+        loopRicochet();
+      }
+    }
+
+    // ================= GRIDLOCK =================
+    let gl = {};
+    function initGridlockMatch() {
+      gl = { score1: 0, score2: 0, roundOver: false, countdown: 90 };
+      resetGridlockRound();
+    }
+
+    function resetGridlockRound() {
+      const w = canvas.w || 800;
+      const h = canvas.h || 500;
+      gl.p1 = { x: w * 0.22, y: h * 0.5, dir: 'right', trail: [], color: '#00f5ff', alive: true };
+      gl.p2 = { x: w * 0.78, y: h * 0.5, dir: 'left', trail: [], color: '#ff2a85', alive: true };
+      gl.roundOver = false;
+      gl.countdown = 75;
+      overlay.classList.remove('show');
+      syncHud(`P1: ${gl.score1}`, `P2: ${gl.score2}`, 'GET READY...');
+    }
+
+    function setGlDir(player, dir) {
+      if (!gl.p1 || gl.roundOver) return;
+      const opp = { up: 'down', down: 'up', left: 'right', right: 'left' };
+      const p = player === 1 ? gl.p1 : gl.p2;
+      if (opp[dir] !== p.dir) p.dir = dir;
+    }
+
+    function hitTrail(x, y, trail, skipLast = 8) {
+      for (let i = 0; i < trail.length - skipLast; i++) {
+        const pt = trail[i];
+        const dx = pt.x - x;
+        const dy = pt.y - y;
+        if (dx * dx + dy * dy < 36) return true;
+      }
+      return false;
+    }
+
+    function loopGridlock() {
+      if (currentGame !== 'gridlock') return;
+      const w = canvas.w || 800;
+      const h = canvas.h || 500;
+      const step = speeds[speedIdx].step;
+
+      if (!gl.roundOver) {
+        if (gl.countdown > 0) {
+          gl.countdown--;
+          if (gl.countdown % 25 === 0) beep(520, 0.06);
+          hudStatus.textContent = `STARTING IN ${Math.ceil(gl.countdown / 25)}`;
+        } else {
+          hudStatus.textContent = `FIRST TO ${WIN_SCORE}`;
+          const move = (p) => {
+            p.trail.push({ x: p.x, y: p.y });
+            if (p.dir === 'up') p.y -= step;
+            if (p.dir === 'down') p.y += step;
+            if (p.dir === 'left') p.x -= step;
+            if (p.dir === 'right') p.x += step;
+          };
+          move(gl.p1);
+          move(gl.p2);
+
+          const c1 = gl.p1.x < 6 || gl.p1.x > w - 6 || gl.p1.y < 6 || gl.p1.y > h - 6 ||
+            hitTrail(gl.p1.x, gl.p1.y, gl.p1.trail, 10) || hitTrail(gl.p1.x, gl.p1.y, gl.p2.trail, 0);
+          const c2 = gl.p2.x < 6 || gl.p2.x > w - 6 || gl.p2.y < 6 || gl.p2.y > h - 6 ||
+            hitTrail(gl.p2.x, gl.p2.y, gl.p2.trail, 10) || hitTrail(gl.p2.x, gl.p2.y, gl.p1.trail, 0);
+
+          if (c1 || c2) {
+            gl.roundOver = true;
+            shake = 14;
+            beep(130, 0.25, 'sawtooth', 0.12);
+            if (c1) spawnBurst(gl.p1.x, gl.p1.y, gl.p1.color, 34);
+            if (c2) spawnBurst(gl.p2.x, gl.p2.y, gl.p2.color, 34);
+
+            if (c1 && !c2) gl.score2++;
+            else if (c2 && !c1) gl.score1++;
+
+            syncHud(`P1: ${gl.score1}`, `P2: ${gl.score2}`, 'CRASH!');
+
+            if (gl.score1 >= WIN_SCORE || gl.score2 >= WIN_SCORE) {
+              const champ = gl.score1 >= WIN_SCORE ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
+              ovTitle.textContent = champ;
+              ovTitle.style.color = gl.score1 >= WIN_SCORE ? 'var(--p1)' : 'var(--p2)';
+              ovSub.textContent = `Final Score: ${gl.score1} — ${gl.score2}`;
+              overlay.classList.add('show');
+            } else {
+              setTimeout(resetGridlockRound, 950);
+            }
+          }
+        }
+      }
+
+      updateParticles();
+
+      ctx.save();
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.86;
+      }
+      ctx.fillStyle = '#05060e';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      const drawTrail = (p) => {
+        if (!p.trail.length) return;
+        ctx.save();
+        ctx.strokeStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 12;
+        ctx.lineWidth = 4.5;
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.trail[0].x, p.trail[0].y);
+        for (const pt of p.trail) ctx.lineTo(pt.x, pt.y);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawTrail(gl.p1);
+      drawTrail(gl.p2);
+
+      // Heads
+      [gl.p1, gl.p2].forEach(p => {
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawParticles();
+      ctx.restore();
+
+      rafId = requestAnimationFrame(loopGridlock);
+    }
+
+    // ================= RICOCHET =================
+    let rc = {};
+    function getArenaObstacles(w, h) {
+      const name = arenas[arenaIdx];
+      if (name === 'CROSS') {
+        return [
+          { x: w * 0.5 - 12, y: h * 0.2, w: 24, h: h * 0.6 },
+          { x: w * 0.25, y: h * 0.5 - 12, w: w * 0.5, h: 24 }
+        ];
+      }
+      if (name === 'PILLARS') {
+        return [
+          { x: w * 0.34, y: h * 0.28, w: 28, h: 80 },
+          { x: w * 0.62, y: h * 0.52, w: 28, h: 80 },
+          { x: w * 0.48, y: h * 0.16, w: 28, h: 64 }
+        ];
+      }
+      return [];
+    }
+
+    function initRicochetMatch() {
+      rc = { score1: 0, score2: 0, turn: 1, orb: null, aiming: false, aimStart: null, aimCurr: null, locked: false };
+      initRicochetRound(true);
+    }
+
+    function initRicochetRound(resetOverlay) {
+      const w = canvas.w || 800;
+      const h = canvas.h || 500;
+      rc.t1 = { x: w * 0.16, y: h * 0.5, r: 18, color: '#00f5ff' };
+      rc.t2 = { x: w * 0.84, y: h * 0.5, r: 18, color: '#ff2a85' };
+      rc.obstacles = getArenaObstacles(w, h);
+      rc.orb = null;
+      rc.aiming = false;
+      rc.locked = false;
+      if (resetOverlay) overlay.classList.remove('show');
+      syncHud(`P1: ${rc.score1}`, `P2: ${rc.score2}`, `PLAYER ${rc.turn}'S TURN — DRAG TO AIM`);
+    }
+
+    function simulatePreview(startX, startY, vx, vy, steps = 160) {
+      const w = canvas.w || 800;
+      const h = canvas.h || 500;
+      const pts = [{ x: startX, y: startY }];
+      let x = startX, y = startY, dx = vx, dy = vy, bounces = 0;
+      for (let i = 0; i < steps; i++) {
+        x += dx; y += dy;
+        let hit = false;
+        if (x < 8 || x > w - 8) { dx *= -1; x = Math.max(8, Math.min(w - 8, x)); hit = true; }
+        if (y < 8 || y > h - 8) { dy *= -1; y = Math.max(8, Math.min(h - 8, y)); hit = true; }
+        for (const ob of rc.obstacles) {
+          if (x > ob.x && x < ob.x + ob.w && y > ob.y && y < ob.y + ob.h) {
+            dx *= -1; dy *= -1; hit = true; break;
+          }
+        }
+        if (hit) bounces++;
+        pts.push({ x, y });
+        if (bounces > 3) break;
+      }
+      return pts;
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const src = e.touches ? e.touches[0] : e;
+      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (currentGame !== 'ricochet' || rc.locked || rc.orb) return;
+      const pos = getPointerPos(e);
+      const shooter = rc.turn === 1 ? rc.t1 : rc.t2;
+      if (Math.hypot(pos.x - shooter.x, pos.y - shooter.y) < 90) {
+        rc.aiming = true;
+        rc.aimStart = { x: shooter.x, y: shooter.y };
+        rc.aimCurr = pos;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!rc.aiming) return;
+      rc.aimCurr = getPointerPos(e);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!rc.aiming) return;
+      rc.aiming = false;
+      const shooter = rc.turn === 1 ? rc.t1 : rc.t2;
+      const dx = shooter.x - rc.aimCurr.x;
+      const dy = shooter.y - rc.aimCurr.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 14) return;
+      const speed = Math.min(11.5, Math.max(4.5, dist * 0.085));
+      rc.orb = {
+        x: shooter.x,
+        y: shooter.y,
+        vx: (dx / dist) * speed,
+        vy: (dy / dist) * speed,
+        r: 7,
+        bounces: 0,
+        owner: rc.turn,
+        color: shooter.color
+      };
+      beep(680, 0.09, 'sine', 0.09);
+    });
+
+    function loopRicochet() {
+      if (currentGame !== 'ricochet') return;
+      const w = canvas.w || 800;
+      const h = canvas.h || 500;
+
+      if (rc.orb && !rc.locked) {
+        const o = rc.orb;
+        o.x += o.vx;
+        o.y += o.vy;
+
+        if (o.x < o.r || o.x > w - o.r) { o.vx *= -1; o.x = Math.max(o.r, Math.min(w - o.r, o.x)); o.bounces++; beep(360, 0.05); }
+        if (o.y < o.r || o.y > h - o.r) { o.vy *= -1; o.y = Math.max(o.r, Math.min(h - o.r, o.y)); o.bounces++; beep(360, 0.05); }
+
+        for (const ob of rc.obstacles) {
+          if (o.x + o.r > ob.x && o.x - o.r < ob.x + ob.w && o.y + o.r > ob.y && o.y - o.r < ob.y + ob.h) {
+            o.vx *= -1; o.vy *= -1; o.bounces++; beep(420, 0.05); break;
+          }
+        }
+
+        const hitP1 = Math.hypot(o.x - rc.t1.x, o.y - rc.t1.y) < rc.t1.r + o.r;
+        const hitP2 = Math.hypot(o.x - rc.t2.x, o.y - rc.t2.y) < rc.t2.r + o.r;
+
+        if (hitP1 || hitP2) {
+          rc.locked = true;
+          shake = 15;
+          beep(140, 0.28, 'sawtooth', 0.13);
+          const victim = hitP1 ? 1 : 2;
+          spawnBurst(victim === 1 ? rc.t1.x : rc.t2.x, victim === 1 ? rc.t1.y : rc.t2.y, victim === 1 ? rc.t1.color : rc.t2.color, 36);
+
+          if (victim === 1) rc.score2++;
+          else rc.score1++;
+
+          syncHud(`P1: ${rc.score1}`, `P2: ${rc.score2}`, victim === o.owner ? 'SELF HIT! CHAOS!' : `PLAYER ${o.owner} SCORES!`);
+          rc.orb = null;
+
+          if (rc.score1 >= WIN_SCORE || rc.score2 >= WIN_SCORE) {
+            ovTitle.textContent = rc.score1 >= WIN_SCORE ? 'PLAYER 1 WINS!' : 'PLAYER 2 WINS!';
+            ovTitle.style.color = rc.score1 >= WIN_SCORE ? 'var(--p1)' : 'var(--p2)';
+            ovSub.textContent = `Final Score: ${rc.score1} — ${rc.score2}`;
+            overlay.classList.add('show');
+          } else {
+            rc.turn = rc.turn === 1 ? 2 : 1;
+            setTimeout(() => initRicochetRound(false), 950);
+          }
+        } else if (o.bounces > 3) {
+          rc.orb = null;
+          rc.turn = rc.turn === 1 ? 2 : 1;
+          hudStatus.textContent = `PLAYER ${rc.turn}'S TURN — DRAG TO AIM`;
+        }
+      }
+
+      updateParticles();
+
+      ctx.save();
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        shake *= 0.86;
+      }
+      ctx.fillStyle = '#05060e';
+      ctx.fillRect(0, 0, w, h);
+
+      // Obstacles
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+      for (const ob of rc.obstacles) {
+        ctx.fillRect(ob.x, ob.y, ob.w, ob.h);
+        ctx.strokeRect(ob.x, ob.y, ob.w, ob.h);
+      }
+
+      // Aim preview
+      if (rc.aiming && rc.aimCurr) {
+        const shooter = rc.turn === 1 ? rc.t1 : rc.t2;
+        const dx = shooter.x - rc.aimCurr.x;
+        const dy = shooter.y - rc.aimCurr.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= 14) {
+          const speed = Math.min(11.5, Math.max(4.5, dist * 0.085));
+          const pts = simulatePreview(shooter.x, shooter.y, (dx / dist) * speed, (dy / dist) * speed);
+          ctx.save();
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = shooter.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Tanks
+      [rc.t1, rc.t2].forEach((t, idx) => {
+        ctx.save();
+        ctx.fillStyle = t.color;
+        ctx.shadowColor = t.color;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#05060e';
+        ctx.font = '800 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`P${idx + 1}`, t.x, t.y);
+        ctx.restore();
+      });
+
+      // Orb
+      if (rc.orb) {
+        ctx.save();
+        ctx.fillStyle = '#fff';
+        ctx.shadowColor = rc.orb.color;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(rc.orb.x, rc.orb.y, rc.orb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      drawParticles();
+      ctx.restore();
+
+      rafId = requestAnimationFrame(loopRicochet);
+    }
+
+    function syncHud(p1, p2, status) {
+      hudP1.textContent = p1;
+      hudP2.textContent = p2;
+      hudStatus.textContent = status;
+    }
+
+    // --- Input & Buttons ---
+    window.addEventListener('keydown', (e) => {
+      if (currentGame !== 'gridlock') return;
+      const k = e.key.toLowerCase();
+      if (k === 'w') setGlDir(1, 'up');
+      if (k === 's') setGlDir(1, 'down');
+      if (k === 'a') setGlDir(1, 'left');
+      if (k === 'd') setGlDir(1, 'right');
+      if (e.key === 'ArrowUp') { e.preventDefault(); setGlDir(2, 'up'); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); setGlDir(2, 'down'); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); setGlDir(2, 'left'); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); setGlDir(2, 'right'); }
+    });
+
+    touchPads.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('button[data-p]');
+      if (!btn) return;
+      setGlDir(Number(btn.dataset.p), btn.dataset.dir);
+    });
+
+    btnHub.onclick = showHub;
+    document.getElementById('btnBackHub').onclick = showHub;
+    btnModeGridlock.onclick = () => startGame('gridlock');
+    btnModeRicochet.onclick = () => startGame('ricochet');
+    btnSpeed.onclick = () => {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      btnSpeed.textContent = `SPEED: ${speeds[speedIdx].label}`;
+    };
+    btnArena.onclick = () => {
+      arenaIdx = (arenaIdx + 1) % arenas.length;
+      btnArena.textContent = `ARENA: ${arenas[arenaIdx]}`;
+      if (currentGame === 'ricochet') initRicochetRound(true);
+    };
+    btnMute.onclick = () => {
+      muted = !muted;
+      btnMute.textContent = `SFX: ${muted ? 'OFF' : 'ON'}`;
+    };
+    document.getElementById('btnRematch').onclick = () => {
+      overlay.classList.remove('show');
+      startGame(currentGame);
+    };
+  </script>
+</body>
+</html>
